@@ -48,6 +48,9 @@
   .badge.active { background: #052e1c; color: #34d399; }
   .badge.exhausted { background: #2e2205; color: #fbbf24; }
   .badge.revoked { background: #2e0505; color: #f87171; }
+  .badge.pending { background: #2e2405; color: #fbbf24; }
+  .badge.approved { background: #052e1c; color: #34d399; }
+  .badge.rejected { background: #2e0505; color: #f87171; }
   .meter { width: 90px; height: 5px; background: #262626; border-radius: 4px; overflow: hidden; margin-top: 4px; }
   .meter i { display: block; height: 100%; background: #34d399; }
 </style>
@@ -85,6 +88,25 @@
       <table>
         <thead><tr><th>Key</th><th>Balance</th><th>Status</th><th>Note</th><th>Last used</th><th>Actions</th></tr></thead>
         <tbody id="keysBody"></tbody>
+      </table>
+    </div>
+  </div>
+
+  <div class="card">
+    <h2 style="margin-top:0;">UPI Deposits <span id="depCount" class="badge pending" style="display:none;"></span></h2>
+    <p class="hint">Customers pay you by UPI and then send the 12-digit <b>UTR</b> from the site. Open your UPI app / bank, find a payment with the <b>same UTR and the same rupee amount</b>, then press <b>Approve</b>: the dollars are added to their key. Press <b>Reject</b> if you did not receive the money. Money is never added automatically.</p>
+    <div class="row">
+      <select id="depFilter">
+        <option value="pending">Waiting for review</option>
+        <option value="all">All deposits</option>
+      </select>
+      <button class="ghost" id="reloadDepBtn">Refresh</button>
+      <span id="depMsg" class="error" style="display:none;"></span>
+    </div>
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>Time</th><th>Key</th><th>Add</th><th>Check in your bank</th><th>UTR</th><th>Status</th><th>Actions</th></tr></thead>
+        <tbody id="depBody"></tbody>
       </table>
     </div>
   </div>
@@ -169,6 +191,7 @@
     loginBox.style.display = 'none';
     mainPanel.style.display = 'block';
     await loadKeys();
+    await loadDeposits();
     await loadProviders();
     renderTypeTabs();
     await loadMapping();
@@ -304,6 +327,89 @@
       const r = await keysApi({ action: 'delete', id: key.id });
       if (!r.ok) keysMessage(r.data.error || 'Could not delete.');
     }
+    await loadKeys();
+  });
+
+  // ---------- UPI deposits ----------
+  let depCache = [];
+
+  function depMessage(text) {
+    const el = document.getElementById('depMsg');
+    el.textContent = text || '';
+    el.style.display = text ? 'inline' : 'none';
+  }
+
+  async function depApi(body) {
+    const res = await fetch('/api/auto?route=deposits', {
+      method: 'POST', credentials: 'include',
+      headers: {'Content-Type':'application/json'},
+      body: JSON.stringify(body)
+    });
+    const data = await res.json().catch(() => ({}));
+    return { ok: res.ok && data.success !== false, data };
+  }
+
+  async function loadDeposits() {
+    const status = document.getElementById('depFilter').value;
+    let res;
+    try { res = await fetch('/api/auto?route=deposits&status=' + encodeURIComponent(status), { credentials: 'include' }); }
+    catch (e) { depMessage('Network error.'); return; }
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok) { depMessage((data.error || 'Could not load deposits.') + ' Did you run auto-deposits-schema.sql?'); return; }
+    depMessage('');
+    depCache = data.deposits || [];
+    renderDeposits(status);
+  }
+
+  function renderDeposits(status) {
+    const body = document.getElementById('depBody');
+    const waiting = depCache.filter((d) => d.status === 'pending').length;
+    const badge = document.getElementById('depCount');
+    badge.style.display = waiting ? 'inline-block' : 'none';
+    badge.textContent = waiting + ' waiting';
+    if (!depCache.length) {
+      body.innerHTML = '<tr><td colspan="7" class="empty">' + (status === 'pending' ? 'No deposits waiting.' : 'No deposits yet.') + '</td></tr>';
+      return;
+    }
+    body.innerHTML = depCache.map((d) => {
+      const pending = d.status === 'pending';
+      return `<tr>
+        <td>${new Date(d.createdAt).toLocaleString()}</td>
+        <td><span class="mono">${escHtml(d.keyValue)}</span>${d.keyNote ? '<div style="color:#777;font-size:0.75rem;">' + escHtml(d.keyNote) + '</div>' : ''}</td>
+        <td><b>${fmtUsd(d.amountUsd)}</b></td>
+        <td><b>₹${Number(d.amountInr).toFixed(2)}</b><div style="color:#777;font-size:0.75rem;">rate ₹${Number(d.rate)}/$</div></td>
+        <td class="mono">${escHtml(d.utr)}</td>
+        <td><span class="badge ${escHtml(d.status)}">${escHtml(d.status)}</span>${d.adminNote ? '<div style="color:#777;font-size:0.75rem;">' + escHtml(d.adminNote) + '</div>' : ''}</td>
+        <td>
+          <button class="secondary" data-d="approve" data-id="${escHtml(d.id)}" ${pending ? '' : 'disabled'}>Approve</button>
+          <button class="danger" data-d="reject" data-id="${escHtml(d.id)}" ${pending ? '' : 'disabled'}>Reject</button>
+        </td>
+      </tr>`;
+    }).join('');
+  }
+
+  document.getElementById('reloadDepBtn').addEventListener('click', loadDeposits);
+  document.getElementById('depFilter').addEventListener('change', loadDeposits);
+
+  document.getElementById('depBody').addEventListener('click', async (e) => {
+    const b = e.target.closest('button[data-d]');
+    if (!b) return;
+    const dep = depCache.find((d) => d.id === b.dataset.id);
+    if (!dep) return;
+    depMessage('');
+    if (b.dataset.d === 'approve') {
+      if (!confirm('Did ₹' + Number(dep.amountInr).toFixed(2) + ' arrive with UTR ' + dep.utr + '?\n\nApprove adds ' + fmtUsd(dep.amountUsd) + ' to ' + dep.keyValue + '.')) return;
+      b.disabled = true;
+      const r = await depApi({ action: 'approve', id: dep.id });
+      if (!r.ok) depMessage(r.data.error || 'Could not approve.');
+    } else {
+      const note = prompt('Reason for rejecting (the customer can see it):', 'Payment not received');
+      if (note === null) return;
+      b.disabled = true;
+      const r = await depApi({ action: 'reject', id: dep.id, note });
+      if (!r.ok) depMessage(r.data.error || 'Could not reject.');
+    }
+    await loadDeposits();
     await loadKeys();
   });
 

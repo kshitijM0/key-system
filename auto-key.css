@@ -47,6 +47,9 @@ body[data-mode="auto"][data-auto-locked="1"] .auto-gate-card { display: block; }
   border-radius: 8px; padding: 4px 10px; font-size: 0.74rem; cursor: pointer;
 }
 .keybar-btn:hover { color: var(--text); border-color: var(--red); }
+a.keybar-btn { text-decoration: none; display: inline-block; }
+.deposit-btn { color: var(--green, #33d17a); border-color: var(--green, #33d17a); font-weight: 600; padding: 5px 12px; }
+.deposit-btn:hover { color: #04130a; background: var(--green, #33d17a); border-color: var(--green, #33d17a); }
 .keybar-meter { margin-top: 10px; height: 5px; border-radius: 5px; background: var(--line); overflow: hidden; }
 .keybar-meter i { display: block; height: 100%; width: 100%; border-radius: 5px; background: var(--green, #33d17a); transition: width .4s ease; }
 

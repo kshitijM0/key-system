@@ -1,0 +1,292 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Deposit · The KM</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Rajdhani:wght@500;600;700&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="auto-key.css">
+<link rel="stylesheet" href="neon.css">
+<meta name="theme-color" content="#02050f">
+<style>
+  .dep-shell { max-width: 520px; margin: 0 auto; padding: 18px 14px 60px; }
+  .dep-back { display: inline-block; color: var(--muted); font-size: 0.85rem; text-decoration: none; margin-bottom: 10px; }
+  .dep-back:hover { color: var(--text); }
+  .dep-shell h1 { font-family: var(--font-display, inherit); font-size: 1.9rem; margin: 0 0 4px; }
+  .dep-sub { color: var(--muted); font-size: 0.9rem; margin: 0 0 16px; line-height: 1.5; }
+  .dep-card { background: var(--panel, #150b0d); border: 1px solid var(--line, #34161a); border-radius: 14px; padding: 16px; margin-bottom: 14px; }
+  .dep-card h2 { font-size: 1rem; margin: 0 0 12px; font-family: var(--font-display, inherit); letter-spacing: 0.02em; }
+  .dep-card label { display: block; color: var(--muted); font-size: 0.78rem; text-transform: uppercase; letter-spacing: 0.06em; margin: 10px 0 5px; }
+  .dep-card input { width: 100%; }
+  .dep-chips { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 8px; }
+  .dep-chip { background: transparent; color: var(--text); border: 1px solid var(--line); border-radius: 999px; padding: 6px 14px; font-size: 0.85rem; cursor: pointer; }
+  .dep-chip:hover { border-color: var(--green, #33d17a); }
+  .dep-quote { margin-top: 14px; padding: 12px; border-radius: 10px; background: var(--panel-2, #1c0f12); border: 1px dashed var(--line); font-size: 0.9rem; line-height: 1.6; }
+  .dep-quote .dep-total { display: block; margin-top: 6px; font-size: 1.35rem; font-weight: 700; color: var(--green, #33d17a); font-family: var(--font-display, inherit); }
+  .dep-muted { color: var(--muted); font-size: 0.82rem; }
+  .dep-qr { display: flex; justify-content: center; margin: 4px 0 12px; }
+  .dep-qr img { width: 220px; max-width: 80%; background: #fff; padding: 8px; border-radius: 12px; }
+  .dep-qr-missing { padding: 26px 14px; text-align: center; border: 1px dashed var(--line); border-radius: 12px; color: var(--muted); font-size: 0.85rem; width: 100%; }
+  .dep-upi { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; font-size: 0.9rem; }
+  .dep-upi b { font-family: ui-monospace, Menlo, Consolas, monospace; word-break: break-all; }
+  .dep-btn { display: inline-block; text-align: center; background: var(--green, #33d17a); color: #04130a; border: 0; border-radius: 10px; padding: 11px 16px; font-weight: 700; font-size: 0.95rem; cursor: pointer; text-decoration: none; width: 100%; margin-top: 12px; }
+  .dep-btn[disabled] { opacity: 0.5; cursor: not-allowed; }
+  .dep-btn.ghost { background: transparent; color: var(--text); border: 1px solid var(--line); font-weight: 500; }
+  .dep-btn.small { width: auto; padding: 6px 12px; font-size: 0.78rem; margin: 0; }
+  .dep-msg { margin-top: 12px; padding: 10px 12px; border-radius: 10px; font-size: 0.88rem; line-height: 1.5; display: none; }
+  .dep-msg.ok { display: block; background: var(--green-soft, rgba(51,209,122,0.12)); color: var(--green, #33d17a); }
+  .dep-msg.err { display: block; background: var(--red-soft, rgba(255,45,67,0.12)); color: #ff7a8a; }
+  .dep-warn { background: var(--red-soft, rgba(255,45,67,0.12)); border-color: var(--red); }
+  .dep-steps { margin: 0 0 4px; padding-left: 18px; color: var(--muted); font-size: 0.82rem; line-height: 1.6; }
+  .dep-row { display: flex; justify-content: space-between; align-items: center; gap: 10px; padding: 9px 0; border-top: 1px solid var(--line); font-size: 0.85rem; }
+  .dep-row:first-child { border-top: 0; }
+  .dep-badge { padding: 2px 9px; border-radius: 999px; font-size: 0.72rem; font-weight: 600; }
+  .dep-badge.pending { background: #2e2405; color: #fbbf24; }
+  .dep-badge.approved { background: #052e1c; color: #34d399; }
+  .dep-badge.rejected { background: #2e0505; color: #f87171; }
+  .dep-bal { display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; }
+  .dep-bal b { font-size: 1.2rem; font-family: var(--font-display, inherit); }
+  [hidden] { display: none !important; }
+</style>
+</head>
+<body>
+<div class="dep-shell">
+  <a class="dep-back" href="index.html">← Back to The KM</a>
+  <h1>Add balance</h1>
+  <p class="dep-sub">Deposit by UPI. After we verify your payment, the dollars are added to your key.</p>
+
+  <div class="dep-card dep-warn" id="depClosed" hidden>
+    <b>Deposits are not open yet.</b>
+    <div class="dep-muted" style="margin-top:4px;">Please try again later.</div>
+  </div>
+
+  <div class="dep-card" id="depLoadError" hidden>
+    <b>Couldn't load the deposit settings.</b>
+    <div class="dep-muted" style="margin-top:4px;">Check your internet and refresh the page.</div>
+  </div>
+
+  <div id="depMain" hidden>
+    <section class="dep-card">
+      <h2>1 · Your key and amount</h2>
+      <label for="depKey">Your key</label>
+      <input id="depKey" class="input full" type="text" placeholder="KM-XXXX-XXXX-XXXX" autocomplete="off" autocapitalize="characters" spellcheck="false">
+      <label for="depUsd">Amount to add (USD)</label>
+      <input id="depUsd" class="input full" type="number" inputmode="decimal" min="1" step="0.01" placeholder="e.g. 10">
+      <div class="dep-chips" id="depChips"></div>
+      <div class="dep-quote" id="depQuote"><span class="dep-muted">Enter an amount to see the price in rupees.</span></div>
+    </section>
+
+    <section class="dep-card" id="depPayCard" hidden>
+      <h2>2 · Pay by UPI</h2>
+      <div class="dep-qr">
+        <img id="depQr" alt="UPI QR code" hidden>
+        <div class="dep-qr-missing" id="depQrMissing" hidden>The QR code has not been added yet. Please pay to the UPI ID below.</div>
+      </div>
+      <div class="dep-upi" id="depUpiRow" hidden>
+        <span>UPI ID: <b id="depUpi"></b></span>
+        <button class="dep-btn ghost small" id="depCopyUpi" type="button">Copy</button>
+      </div>
+      <a class="dep-btn" id="depUpiLink" href="#" hidden>Open in UPI app</a>
+      <p class="dep-muted" style="margin:12px 0 0;">Pay exactly <b id="depPayAmt" style="color:var(--text);"></b>. A different amount may be rejected.</p>
+    </section>
+
+    <section class="dep-card" id="depUtrCard" hidden>
+      <h2>3 · Enter your UTR</h2>
+      <ol class="dep-steps">
+        <li>After paying, open the payment details in your UPI app.</li>
+        <li>Copy the 12-digit <b>UTR</b> (also called UPI Ref No. / transaction reference).</li>
+        <li>Paste it below and submit.</li>
+      </ol>
+      <label for="depUtr">UTR (12 digits)</label>
+      <input id="depUtr" class="input full" type="text" inputmode="numeric" maxlength="14" placeholder="e.g. 412345678901" autocomplete="off">
+      <button class="dep-btn" id="depSubmit" type="button">Submit for verification</button>
+      <div class="dep-msg" id="depMsg" role="status"></div>
+    </section>
+
+    <section class="dep-card" id="depHistCard" hidden>
+      <div class="dep-bal"><span class="dep-muted">Your balance</span><b id="depBalance">—</b></div>
+      <h2 style="margin-top:6px;">Your recent deposits</h2>
+      <div id="depHist"></div>
+      <button class="dep-btn ghost small" id="depRefresh" type="button" style="margin-top:10px;">Refresh status</button>
+    </section>
+  </div>
+</div>
+
+<script>
+(function () {
+  var API = '/api/auto?route=deposit';
+  var KEY_RE = /^KM-[A-Z2-9]{4}-[A-Z2-9]{4}-[A-Z2-9]{4}$/;
+  var cfg = null;
+  var pollTimer = null;
+
+  var $ = function (id) { return document.getElementById(id); };
+  var keyEl = $('depKey'), usdEl = $('depUsd'), utrEl = $('depUtr'), msgEl = $('depMsg');
+
+  function esc(s) { return String(s).replace(/[&<>"']/g, function (c) { return ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[c]; }); }
+  function round2(n) { return Math.round((Number(n) + Number.EPSILON) * 100) / 100; }
+  function inr(n) { return '₹' + Number(n).toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 }); }
+  function usd(n) { return '$' + Number(n).toFixed(2); }
+  function cleanKey() { return keyEl.value.trim().toUpperCase().replace(/\s+/g, ''); }
+
+  function showMsg(text, kind) {
+    msgEl.textContent = text || '';
+    msgEl.className = 'dep-msg' + (text ? ' ' + kind : '');
+  }
+
+  // price in rupees = dollars x rate + flat processing charge (the server re-checks this)
+  function quote() {
+    var v = Number(usdEl.value);
+    if (!cfg || !isFinite(v) || v <= 0) return null;
+    var amountUsd = round2(v);
+    if (amountUsd < cfg.minUsd || amountUsd > cfg.maxUsd) return { error: 'Enter an amount between ' + usd(cfg.minUsd) + ' and ' + usd(cfg.maxUsd) + '.' };
+    var base = round2(amountUsd * cfg.ratePerUsd);
+    return { amountUsd: amountUsd, base: base, processing: cfg.processingInr, total: round2(base + cfg.processingInr) };
+  }
+
+  function renderQuote() {
+    var q = quote();
+    var box = $('depQuote');
+    var payCard = $('depPayCard'), utrCard = $('depUtrCard');
+    if (!q) {
+      box.innerHTML = '<span class="dep-muted">Enter an amount to see the price in rupees.</span>';
+      payCard.hidden = true; utrCard.hidden = true;
+      return;
+    }
+    if (q.error) {
+      box.innerHTML = '<span style="color:#ff7a8a;">' + esc(q.error) + '</span>';
+      payCard.hidden = true; utrCard.hidden = true;
+      return;
+    }
+    box.innerHTML =
+      usd(q.amountUsd) + ' × ' + inr(cfg.ratePerUsd).replace('.00', '') + ' = ' + inr(q.base) +
+      (q.processing > 0 ? '<br>+ ' + inr(q.processing) + ' processing charge' : '') +
+      '<span class="dep-total">Pay ' + inr(q.total) + '</span>';
+    $('depPayAmt').textContent = inr(q.total);
+    payCard.hidden = false; utrCard.hidden = false;
+
+    if (cfg.upiId) {
+      $('depUpiLink').href = 'upi://pay?pa=' + encodeURIComponent(cfg.upiId) + '&pn=' + encodeURIComponent(cfg.upiName || 'The KM') +
+        '&am=' + q.total.toFixed(2) + '&cu=INR&tn=' + encodeURIComponent('KM deposit');
+    }
+  }
+
+  function setupPaymentInfo() {
+    var img = $('depQr'), missing = $('depQrMissing');
+    img.onload = function () { img.hidden = false; missing.hidden = true; };
+    img.onerror = function () { img.hidden = true; missing.hidden = false; };
+    img.src = cfg.qrUrl || 'deposit-qr.png';
+    if (cfg.upiId) {
+      $('depUpi').textContent = cfg.upiId;
+      $('depUpiRow').hidden = false;
+      $('depUpiLink').hidden = false;
+    }
+  }
+
+  function setupChips() {
+    var box = $('depChips');
+    [5, 10, 25, 50].filter(function (n) { return n >= cfg.minUsd && n <= cfg.maxUsd; }).forEach(function (n) {
+      var b = document.createElement('button');
+      b.type = 'button'; b.className = 'dep-chip'; b.textContent = '$' + n;
+      b.addEventListener('click', function () { usdEl.value = n; renderQuote(); });
+      box.appendChild(b);
+    });
+    usdEl.min = cfg.minUsd;
+  }
+
+  function post(body) {
+    return fetch(API, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'x-km-key': cleanKey() },
+      body: JSON.stringify(Object.assign({ key: cleanKey() }, body))
+    }).then(function (res) {
+      return res.json().catch(function () { return {}; }).then(function (data) { return { ok: res.ok && data.success !== false, status: res.status, data: data }; });
+    });
+  }
+
+  function renderHistory(data) {
+    var card = $('depHistCard');
+    card.hidden = false;
+    $('depBalance').textContent = usd(data.key.remaining);
+    var list = data.deposits || [];
+    $('depHist').innerHTML = list.length ? list.map(function (d) {
+      return '<div class="dep-row"><div><b>' + usd(d.amountUsd) + '</b> <span class="dep-muted">· ' + inr(d.amountInr) + '</span>' +
+        '<div class="dep-muted">UTR ' + esc(d.utr) + ' · ' + esc(new Date(d.createdAt).toLocaleString()) + '</div>' +
+        (d.note ? '<div class="dep-muted">Note: ' + esc(d.note) + '</div>' : '') + '</div>' +
+        '<span class="dep-badge ' + esc(d.status) + '">' + esc(d.status === 'pending' ? 'waiting for review' : d.status) + '</span></div>';
+    }).join('') : '<div class="dep-muted">No deposits yet.</div>';
+
+    clearTimeout(pollTimer);
+    if (list.some(function (d) { return d.status === 'pending'; })) {
+      pollTimer = setTimeout(loadHistory.bind(null, true), 20000); // keep checking while something is waiting
+    }
+  }
+
+  function loadHistory(quiet) {
+    if (!KEY_RE.test(cleanKey())) { $('depHistCard').hidden = true; return Promise.resolve(); }
+    return post({ action: 'status' }).then(function (r) {
+      if (r.ok) renderHistory(r.data);
+      else if (!quiet) showMsg(r.data.error || 'Could not check the key.', 'err');
+    }).catch(function () { if (!quiet) showMsg("Couldn't reach the server. Check your internet.", 'err'); });
+  }
+
+  function submit() {
+    showMsg('');
+    var k = cleanKey(), q = quote(), utr = utrEl.value.replace(/\s+/g, '');
+    if (!KEY_RE.test(k)) { showMsg("Enter your key, like KM-ABCD-EFGH-JKLM.", 'err'); return; }
+    if (!q || q.error) { showMsg(q && q.error ? q.error : 'Enter the amount first.', 'err'); return; }
+    if (!/^\d{12}$/.test(utr)) { showMsg('The UTR must be exactly 12 digits.', 'err'); return; }
+
+    var btn = $('depSubmit'); btn.disabled = true; btn.textContent = 'Submitting…';
+    post({ action: 'submit', amountUsd: q.amountUsd, utr: utr, expectedInr: q.total }).then(function (r) {
+      btn.disabled = false; btn.textContent = 'Submit for verification';
+      if (r.ok) {
+        utrEl.value = '';
+        showMsg('Submitted! We will check your payment and add ' + usd(r.data.deposit.amountUsd) + ' to your key. This page updates by itself.', 'ok');
+        loadHistory(true);
+        return;
+      }
+      if (r.data && r.data.code === 'rate_changed') { loadConfig().then(renderQuote); }
+      showMsg(r.data.error || 'Could not submit. Please try again.', 'err');
+    }).catch(function () {
+      btn.disabled = false; btn.textContent = 'Submit for verification';
+      showMsg("Couldn't reach the server. Check your internet and try again.", 'err');
+    });
+  }
+
+  function loadConfig() {
+    return fetch(API).then(function (res) { return res.json(); }).then(function (data) {
+      if (!data || !data.success) throw new Error('config');
+      cfg = data.config;
+    });
+  }
+
+  function init() {
+    try { var saved = localStorage.getItem('km_auto_key'); if (saved) keyEl.value = saved; } catch (e) { /* storage blocked: the key can be typed */ }
+
+    loadConfig().then(function () {
+      if (!cfg.enabled) { $('depClosed').hidden = false; return; }
+      $('depMain').hidden = false;
+      setupPaymentInfo();
+      setupChips();
+      renderQuote();
+      loadHistory(true);
+    }).catch(function () { $('depLoadError').hidden = false; });
+
+    usdEl.addEventListener('input', renderQuote);
+    keyEl.addEventListener('input', function () { if (KEY_RE.test(cleanKey())) loadHistory(true); else $('depHistCard').hidden = true; });
+    $('depSubmit').addEventListener('click', submit);
+    utrEl.addEventListener('keydown', function (e) { if (e.key === 'Enter') submit(); });
+    $('depRefresh').addEventListener('click', function () { loadHistory(false); });
+    $('depCopyUpi').addEventListener('click', function () {
+      var btn = this;
+      if (navigator.clipboard) navigator.clipboard.writeText(cfg.upiId).then(function () { btn.textContent = 'Copied'; setTimeout(function () { btn.textContent = 'Copy'; }, 1500); });
+    });
+  }
+
+  init();
+})();
+</script>
+</body>
+</html>

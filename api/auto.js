@@ -2,9 +2,12 @@
 //   /api/auto?route=providers | mapping | services      Auto Order admin (providers, service mapping)
 //   /api/auto?route=keys                                 admin: prepaid USD keys
 //   /api/auto?route=key-catalog | key-order              customer: balance, rates, place an order with a key
+//   /api/auto?route=deposit                              customer: UPI deposit (submit UTR, check status)
+//   /api/auto?route=deposits                             admin: review and approve UPI deposits
 //   /api/admin/auth      -> route=auth                   admin login/logout       [see vercel.json]
 //   /api/panel-config    -> route=panel-config           per-panel services       [see vercel.json]
 const { catalogRoute, orderRoute } = require("../lib/auto/keyOrder");
+const { depositRoute, depositsAdminRoute } = require("../lib/auto/deposits");
 
 const routes = {
   providers: require("../lib/auto/providers"),
@@ -15,6 +18,8 @@ const routes = {
   keys: require("../lib/auto/keys"),
   "key-catalog": catalogRoute,
   "key-order": orderRoute,
+  deposit: depositRoute,
+  deposits: depositsAdminRoute,
 };
 
 module.exports = async (req, res) => {

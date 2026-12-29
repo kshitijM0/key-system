@@ -16,6 +16,33 @@ isliye orders ke hisse (legs) ghanton tak ruk jaate hain. Jaise hi koi site khol
 3. Server so gaya tha ya nahi: Render > apni service > Logs me "Service spinning down" ya
    "Your service is live" (jaagne par) wali lines dekho.
 
+DEPOSIT (UPI) - AUTO TAB ME BALANCE KE BAGAL ME "+ Deposit"
+------------------------------------------------------------
+Customer: Auto tab me Balance ke bagal ka "+ Deposit" dabata hai -> NAYA TAB (deposit.html) khulta hai:
+  1) apni key + kitne dollar ($) daalta hai -> rupees me price dikhta hai:  $ x rate + processing charge
+  2) aapka QR / UPI ID dikhta hai, wo exact rupees pay karta hai
+  3) payment ke baad 12 digit UTR daal kar Submit karta hai -> status "waiting for review"
+Aap (admin): Auto Admin -> "UPI Deposits" card -> apne UPI app/bank me wahi UTR aur wahi rupees dhundo,
+  mil jaye to "Approve" -> dollars key ke balance me add. Nahi mila to "Reject".
+IMPORTANT: UTR ko website khud bank se verify NAHI kar sakti (iske liye payment gateway chahiye), isliye
+paise sirf aapke Approve dabane par add hote hain. Isse koi nakli UTR daal kar balance nahi le sakta.
+(Ek UTR sirf ek baar use ho sakta hai. Ek key par ek saath max 3 pending.)
+
+Setup (ek baar):
+  A. Supabase SQL Editor me supabase/auto-deposits-schema.sql ka text paste -> Run
+     (auto-keys-schema.sql pehle chali honi chahiye; ye sirf 1 naya table banata hai).
+  B. Environment variables (Render par, aur agar Auto API Vercel par hai to Vercel par bhi):
+       DEPOSIT_INR_PER_USD    = 1 dollar ke kitne rupees lene hain (ZAROORI; jab tak set nahi, deposit band rahega)
+       DEPOSIT_PROCESSING_INR = processing charge in rupees (default 1)
+       DEPOSIT_MIN_USD        = minimum deposit $ (default 1)
+       DEPOSIT_MAX_USD        = maximum deposit $ (default 500)
+       UPI_ID                 = aapka UPI ID (jaise naam@bank)
+       UPI_NAME               = naam jo UPI app me dikhe (default The KM)
+  C. Apna QR image file ka naam "deposit-qr.png" rakh kar repo ke sabse upar (index.html ke saath) upload karo.
+     (Dusra naam chahiye to env DEPOSIT_QR_URL me file ka naam likho.) QR na ho to page "QR not added yet" dikhata hai.
+  D. Dollar rate badalna ho to sirf DEPOSIT_INR_PER_USD badlo aur redeploy karo.
+Test: key ke saath ek chhota deposit ($1) karke dekho: Auto Admin me dikhe -> Approve -> balance badhe.
+
 KYA FIX HUA
 -----------
 1. index.html se gate.css aur gate.js ke tags hata diye (ye files repo me thi hi nahi).
