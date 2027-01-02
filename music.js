@@ -4,7 +4,8 @@
 // or change the list below. They play one after another, forever (after the last one the first starts again).
 //
 // Browsers do NOT allow sound before the visitor touches the page, so the music starts on the first tap / click
-// / key press. A small 🔊 / 🔇 button (bottom-right) lets visitors switch it off; the choice is remembered.
+// / key press (a small "Tap anywhere to play music" hint shows until then). A 🔊 / 🔇 button (bottom-right) lets
+// a visitor switch it off. Switching off is NOT remembered: the next time the site is opened the music plays again.
 (function () {
   "use strict";
 
@@ -15,7 +16,6 @@
 
   if (!TRACKS.length || typeof Audio === "undefined") return;
 
-  var STORE_KEY = "km_music_off";
   var audio = new Audio();
   audio.preload = "auto";
   audio.volume = VOLUME;
@@ -26,15 +26,9 @@
   var resumeOnShow = false;
   var gaveUp = false;
   var button = null;
-  var off = readOff();
+  var hint = null;
+  var off = false; // true only while the visitor has switched the music off on this page
   var GESTURES = ["click", "keydown", "touchend"];
-
-  function readOff() {
-    try { return localStorage.getItem(STORE_KEY) === "1"; } catch (e) { return false; }
-  }
-  function saveOff(value) {
-    try { localStorage.setItem(STORE_KEY, value ? "1" : "0"); } catch (e) { /* storage blocked: the choice just isn't remembered */ }
-  }
 
   function load(i) {
     index = ((i % TRACKS.length) + TRACKS.length) % TRACKS.length;
@@ -67,12 +61,29 @@
     if (waiting) return;
     waiting = true;
     GESTURES.forEach(function (name) { document.addEventListener(name, onGesture, true); });
+    showHint();
     refreshButton();
   }
   function stopWaiting() {
     if (!waiting) return;
     waiting = false;
     GESTURES.forEach(function (name) { document.removeEventListener(name, onGesture, true); });
+    hideHint();
+  }
+
+  function showHint() {
+    if (hint) return;
+    hint = document.createElement("div");
+    hint.textContent = "Tap anywhere to play music";
+    hint.style.cssText =
+      "position:fixed;right:66px;bottom:calc(24px + env(safe-area-inset-bottom,0px));z-index:9999;" +
+      "padding:7px 12px;border-radius:999px;border:1px solid var(--line,#34161a);" +
+      "background:var(--panel-2,#1c0f12);color:var(--text,#f3eef0);font-size:12px;pointer-events:none;";
+    document.body.appendChild(hint);
+  }
+  function hideHint() {
+    if (hint && hint.remove) hint.remove();
+    hint = null;
   }
 
   function giveUp() {
@@ -104,11 +115,9 @@
     b.addEventListener("click", function () {
       if (!off && !audio.paused) {
         off = true;
-        saveOff(true);
         audio.pause();
       } else {
         off = false;
-        saveOff(false);
         tryPlay();
       }
       refreshButton();
@@ -120,8 +129,11 @@
   function refreshButton() {
     if (!button) return;
     var playing = !off && !audio.paused;
-    button.textContent = playing ? "🔊" : "🔇";
-    var label = playing ? "Turn music off" : "Turn music on";
+    var icon = "🔇";
+    var label = "Turn music on";
+    if (playing) { icon = "🔊"; label = "Turn music off"; }
+    else if (waiting && !off) { icon = "🎵"; label = "Tap to play music"; }
+    button.textContent = icon;
     button.setAttribute("aria-label", label);
     button.title = label;
   }
@@ -139,7 +151,6 @@
   function start() {
     button = makeButton();
     refreshButton();
-    if (off) return; // the visitor switched the music off earlier
     load(0);
     tryPlay();
   }
