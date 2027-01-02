@@ -21,7 +21,8 @@ const OUT = path.join(ROOT, "dist");
 // Root-level files with these extensions are public frontend files.
 const PUBLIC_EXT = new Set([
   ".html", ".css", ".js", ".json", ".png", ".jpg", ".jpeg", ".gif", ".svg",
-  ".webp", ".ico", ".woff", ".woff2", ".ttf", ".xml"
+  ".webp", ".ico", ".woff", ".woff2", ".ttf", ".xml",
+  ".mp3", ".m4a", ".ogg", ".wav", ".aac"
 ]);
 
 // Root-level files that must NEVER be published.
@@ -30,7 +31,7 @@ const PRIVATE_FILES = new Set([
 ]);
 
 // Optional folders of static assets (copied recursively if they exist).
-const STATIC_DIRS = ["assets", "images", "img", "fonts", "public"];
+const STATIC_DIRS = ["assets", "images", "img", "fonts", "public", "music"];
 
 // Files that get obfuscated instead of plain-copied.
 const OBFUSCATE = new Set(["script.js"]);

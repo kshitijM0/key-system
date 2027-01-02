@@ -43,6 +43,16 @@ Setup (ek baar):
   D. Dollar rate badalna ho to sirf DEPOSIT_INR_PER_USD badlo aur redeploy karo.
 Test: key ke saath ek chhota deposit ($1) karke dekho: Auto Admin me dikhe -> Approve -> balance badhe.
 
+BACKGROUND MUSIC (gaane)
+------------------------
+1. GitHub par repo me "music" folder kholo -> Add file -> Upload files -> song1.mp3, song2.mp3, song3.mp3 daalo -> Commit.
+   (Naam alag ho ya 2/4 gaane ho to music.js ke upar wali TRACKS list badlo.)
+2. Site kholne par pehle tap/click par gaana shuru hota hai (browser bina tap ke awaaz nahi bajane deta).
+   Gaane medium volume (0.5) par, ek ke baad ek, loop me bajte hain. Volume badalna ho to music.js me VOLUME.
+3. Neeche-daayein ek 🔊/🔇 button hota hai, visitor band/chalu kar sakta hai (yaad rakha jata hai).
+4. Dhyan: har visitor ka data (gaane ki size) use hota hai; 128 kbps mp3 rakho. iPhone Safari volume 100% par hi
+   bajta hai (Apple volume code se badalne nahi deta). Gaane aapke apne ya license wale hone chahiye.
+
 KYA FIX HUA
 -----------
 1. index.html se gate.css aur gate.js ke tags hata diye (ye files repo me thi hi nahi).
